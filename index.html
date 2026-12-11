@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>장물 계산기</title>
+<meta name="claude:search" content="게임 장물 판매 금액 계산기입니다. 도자기, 편의점, 보석상, 카지노, 은행 장물의 수량을 입력하면 판매 금액 합계와 블랙머니 80% 환전액을 계산하고, 이름이나 초성으로 장물을 검색할 수 있습니다. 흰색과 회색의 모던한 한 페이지 계산기이며 아이템마다 이미지가 있습니다. 정산 계산기라고도 부를 수 있습니다.">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #f4f4f5;
+    --card: #ffffff;
+    --line: #e4e4e7;
+    --line-soft: #f0f0f2;
+    --text: #18181b;
+    --muted: #8b8b93;
+    --accent: #18181b;
+    --on: #fafafa;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    padding-bottom: 150px;
+    -webkit-font-smoothing: antialiased;
+  }
+  header { max-width: 860px; margin: 0 auto; padding: 32px 18px 4px; }
+  header h1 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.6px; white-space: nowrap; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  header p b { color: var(--text); font-weight: 700; }
+  .head-top { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  #search { flex: 1; max-width: 300px; min-width: 0; height: 40px; text-align: left; padding: 0 14px; border-radius: 20px; }
+  #empty { display: none; text-align: center; color: var(--muted); padding: 40px 0; }
+  main { max-width: 860px; margin: 0 auto; padding: 0 14px; }
+
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    margin-top: 14px;
+    overflow: hidden;
+  }
+  .sec-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .sec-head h2 { margin: 0; font-size: 13px; font-weight: 700; color: var(--muted); letter-spacing: 0.4px; }
+  .sec-sum { font-weight: 700; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+  .row {
+    display: grid;
+    grid-template-columns: 48px 1fr auto;
+    gap: 2px 12px;
+    align-items: center;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .row:last-child { border-bottom: 0; }
+  .row.on { background: var(--on); }
+  .thumb {
+    width: 48px; height: 48px;
+    border-radius: 10px;
+    background: #f4f4f5;
+    padding: 5px;
+    object-fit: contain;
+    display: block;
+  }
+  .name { font-weight: 600; letter-spacing: -0.2px; }
+  .price { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .sub { grid-column: 1 / -1; text-align: right; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .sub:empty { display: none; }
+
+  .qty { display: flex; align-items: center; gap: 4px; }
+  .qty button {
+    width: 34px; height: 34px;
+    border: 1px solid var(--line); border-radius: 9px;
+    background: #fff; color: var(--text);
+    font-size: 17px; font-weight: 600; cursor: pointer;
+  }
+  .qty button:hover { background: var(--bg); }
+  input {
+    font: inherit; color: var(--text);
+    border: 1px solid var(--line); border-radius: 9px;
+    background: #fff; height: 34px; padding: 0 8px;
+    text-align: right; font-variant-numeric: tabular-nums;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .qty input { width: 60px; text-align: center; }
+  input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+  input[type=number] { -moz-appearance: textfield; }
+
+  .black { padding: 14px 16px; display: grid; grid-template-columns: 48px 1fr; gap: 8px 12px; align-items: center; }
+  .black label { font-weight: 600; }
+  .black input { grid-column: 1 / -1; width: 100%; height: 42px; font-size: 16px; }
+  .hint { grid-column: 1 / -1; color: var(--muted); font-size: 13px; }
+  .hint b { color: var(--text); }
+
+  footer.bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.92); backdrop-filter: blur(10px);
+    border-top: 1px solid var(--line);
+    padding: 12px 14px;
+  }
+  .bar-in { max-width: 860px; margin: 0 auto; display: grid; gap: 8px; }
+  .total-line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .total-label { font-weight: 700; color: var(--muted); font-size: 13px; }
+  #total { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+  #totalKo { color: var(--muted); font-size: 13px; text-align: right; min-height: 19px; margin-top: -6px; }
+  .actions { display: flex; gap: 8px; }
+  .actions button {
+    flex: 1; height: 42px; border-radius: 11px; cursor: pointer;
+    font: inherit; font-weight: 700;
+    border: 1px solid var(--line); background: #fff; color: var(--text);
+  }
+  .actions button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .actions button:hover { opacity: 0.88; }
+
+  @media (max-width: 480px) {
+    #total { font-size: 20px; }
+    .row { padding: 10px 12px; gap: 2px 10px; }
+    .qty input { width: 48px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-top">
+    <h1>장물 계산기</h1>
+    <input id="search" type="search" placeholder="장물 검색" aria-label="장물 검색" autocomplete="off">
+  </div>
+  <p>수량을 입력하면 판매 금액이 자동으로 합산됩니다.</p>
+  <p>오류 생길 시 디스코드 <b>@liv.vly</b> 또는 <b>다혜·14635</b>로 문의 주세요.</p>
+</header>
+
+<main id="main"><div id="empty">검색 결과가 없습니다</div></main>
+
+<footer class="bar">
+  <div class="bar-in">
+    <div class="total-line">
+      <span class="total-label">총 합계</span>
+      <span id="total">0원</span>
+    </div>
+    <div id="totalKo"></div>
+    <div class="actions">
+      <button id="reset" type="button" class="primary">초기화</button>
+    </div>
+  </div>
+</footer>
+
+<script>
+// ───────────── 가격표 (여기만 고치면 됩니다) ─────────────
+// [이름, 가격, 이미지 파일명(img 폴더)]
+const BLACK_RATE = 0.8; // 블랙머니 환전 비율 (80%)
+const DATA = [
+  { cat: "도자기", items: [
+    ["도굴당한 고려청자", 24000000, "celadon"],
+    ["도굴당한 조선백자", 24000000, "baekja"],
+    ["도굴당한 분청사기", 24000000, "buncheong"],
+  ]},
+  { cat: "편의점", items: [
+    ["참치", 4000000, "tuna"],
+    ["캐비어", 4000000, "caviar"],
+    ["산삼", 4000000, "ginseng"],
+    ["푸아그라", 4000000, "foiegras"],
+  ]},
+  { cat: "보석상", items: [
+    ["다이아몬드 반지", 64000000, "ring"],
+    ["금괴", 64000000, "goldbar"],
+    ["명품 시계", 72000000, "watch"],
+    ["금귀걸이", 72000000, "earring"],
+  ]},
+  { cat: "카지노", items: [
+    ["도박의 여신상", 240000000, "goddess"],
+    ["카나리아 다이아몬드", 2240000000, "canary"],
+    ["카지노 수호상", 240000000, "guardian"],
+    ["카지노 칩", 800000, "chip"],
+    ["돈가방", 40000000, "moneybag"],
+    ["카지노 금괴", 80000000, "casinogold"],
+  ]},
+  { cat: "은행", items: [
+    ["잊혀진 엘릭서", 1600000000, "elixir"],
+    ["푸른 구의 수호자", 1600000000, "orb"],
+    ["1급 기밀 사진", 4000000000, "photo"],
+    ["두 개의 얼굴 작품", 4000000000, "twofaces"],
+    ["대형 골드바", 40000000, "largegold"],
+    ["황금 원숭이", 3200000000, "monkey"],
+    ["레드 다이아몬드", 6400000000, "reddiamond"],
+    ["대형 다이아몬드", 160000000, "largediamond"],
+    ["루비아의 목걸이", 3200000000, "necklace"],
+  ]},
+];
+// ─────────────────────────────────────────────────────────
+
+const KEY = "loot-calc-v1";
+let state = { qty: {}, black: 0 };
+try {
+  const saved = JSON.parse(localStorage.getItem(KEY));
+  if (saved && typeof saved === "object") {
+    if (saved.qty && typeof saved.qty === "object") state.qty = saved.qty;
+    if (saved.black) state.black = saved.black;
+  }
+} catch (e) {}
+
+const won = n => Math.floor(n).toLocaleString("ko-KR") + "원";
+function korean(n) {
+  n = Math.floor(n);
+  if (n < 10000) return "";
+  const jo = Math.floor(n / 1e12);
+  const eok = Math.floor((n % 1e12) / 1e8);
+  const man = Math.floor((n % 1e8) / 1e4);
+  const parts = [];
+  if (jo) parts.push(jo.toLocaleString("ko-KR") + "조");
+  if (eok) parts.push(eok.toLocaleString("ko-KR") + "억");
+  if (man) parts.push(man.toLocaleString("ko-KR") + "만");
+  return parts.join(" ") + "원";
+}
+const toInt = v => { const n = parseInt(String(v).replace(/[^0-9]/g, ""), 10); return isNaN(n) ? 0 : n; };
+function thumb(file) {
+  const im = document.createElement("img");
+  im.className = "thumb"; im.alt = ""; im.loading = "lazy";
+  im.src = "img/" + file + ".png";
+  return im;
+}
+
+const main = document.getElementById("main");
+const rows = [];
+const secSums = [];
+
+DATA.forEach((group, gi) => {
+  const sec = document.createElement("section");
+  const head = document.createElement("div");
+  head.className = "sec-head";
+  const h2 = document.createElement("h2");
+  h2.textContent = group.cat;
+  const sum = document.createElement("span");
+  sum.className = "sec-sum";
+  head.append(h2, sum);
+  sec.append(head);
+  secSums.push(sum);
+
+  group.items.slice().sort((a, b) => a[0].localeCompare(b[0], "ko")).forEach(([name, price, file]) => {
+    const row = document.createElement("div");
+    row.className = "row";
+    const info = document.createElement("div");
+    const nm = document.createElement("div"); nm.className = "name"; nm.textContent = name;
+    const pr = document.createElement("div"); pr.className = "price"; pr.textContent = won(price);
+    info.append(nm, pr);
+
+    const qty = document.createElement("div");
+    qty.className = "qty";
+    const minus = document.createElement("button"); minus.type = "button"; minus.textContent = "−"; minus.setAttribute("aria-label", name + " 빼기");
+    const input = document.createElement("input"); input.type = "number"; input.min = "0"; input.inputMode = "numeric"; input.placeholder = "0"; input.setAttribute("aria-label", name + " 수량");
+    const plus = document.createElement("button"); plus.type = "button"; plus.textContent = "+"; plus.setAttribute("aria-label", name + " 더하기");
+    qty.append(minus, input, plus);
+
+    const sub = document.createElement("div"); sub.className = "sub";
+    row.append(thumb(file), info, qty, sub);
+    sec.append(row);
+
+    if (state.qty[name]) input.value = state.qty[name];
+    const set = v => { v = Math.max(0, v); input.value = v ? v : ""; state.qty[name] = v; update(); };
+    minus.onclick = () => set(toInt(input.value) - 1);
+    plus.onclick = () => set(toInt(input.value) + 1);
+    input.oninput = () => { state.qty[name] = toInt(input.value); update(); };
+    input.onfocus = () => input.select();
+
+    rows.push({ name, price, input, row, sub, gi, sec });
+  });
+  main.append(sec);
+});
+
+// 블랙머니
+const bsec = document.createElement("section");
+bsec.innerHTML =
+  '<div class="sec-head"><h2>블랙머니</h2><span class="sec-sum" id="blackSum"></span></div>' +
+  '<div class="black">' +
+  '<img class="thumb" alt="" src="img/blackmoney.png">' +
+  '<label for="black">보유 블랙머니 (원)</label>' +
+  '<input id="black" type="text" inputmode="numeric" placeholder="0">' +
+  '<div class="hint">' + Math.round(BLACK_RATE * 100) + '% 환전 → <b id="blackOut">0원</b></div>' +
+  '</div>';
+main.prepend(bsec);
+const blackIn = document.getElementById("black");
+
+// 검색 (이름 일부 또는 초성: 예 "ㄱㄹㅊㅈ")
+const CHO = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
+const chosung = s => Array.from(s).map(ch => {
+  const c = ch.charCodeAt(0) - 0xAC00;
+  return c >= 0 && c <= 11171 ? CHO[Math.floor(c / 588)] : ch;
+}).join("");
+const norm = s => s.replace(/\s+/g, "").toLowerCase();
+const hit = (name, q) => { const n = norm(name); return n.includes(q) || chosung(n).includes(q); };
+const searchIn = document.getElementById("search");
+searchIn.oninput = () => {
+  const q = norm(searchIn.value);
+  let any = false;
+  const secHas = new Map();
+  rows.forEach(r => {
+    const show = !q || hit(r.name, q) || hit(DATA[r.gi].cat, q);
+    r.row.style.display = show ? "" : "none";
+    if (show) { secHas.set(r.sec, true); any = true; }
+    else if (!secHas.has(r.sec)) secHas.set(r.sec, false);
+  });
+  secHas.forEach((v, sec) => { sec.style.display = v ? "" : "none"; });
+  const bShow = !q || hit("블랙머니", q);
+  bsec.style.display = bShow ? "" : "none";
+  document.getElementById("empty").style.display = (any || bShow) ? "none" : "block";
+};
+if (state.black) blackIn.value = state.black.toLocaleString("ko-KR");
+blackIn.oninput = () => {
+  state.black = toInt(blackIn.value);
+  blackIn.value = state.black ? state.black.toLocaleString("ko-KR") : "";
+  update();
+};
+
+let lastTotal = 0, lastBlack = 0;
+function update() {
+  const sums = DATA.map(() => 0);
+  rows.forEach(r => {
+    const q = toInt(r.input.value);
+    const s = q * r.price;
+    sums[r.gi] += s;
+    r.row.classList.toggle("on", q > 0);
+    r.sub.textContent = q > 0 ? "= " + won(s) : "";
+  });
+  secSums.forEach((el, i) => { el.textContent = sums[i] ? won(sums[i]) : ""; });
+  lastBlack = Math.floor(state.black * BLACK_RATE);
+  document.getElementById("blackOut").textContent = won(lastBlack);
+  document.getElementById("blackSum").textContent = lastBlack ? won(lastBlack) : "";
+  lastTotal = sums.reduce((a, b) => a + b, 0) + lastBlack;
+  document.getElementById("total").textContent = won(lastTotal);
+  document.getElementById("totalKo").textContent = korean(lastTotal);
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+}
+
+document.getElementById("reset").onclick = () => {
+  state = { qty: {}, black: 0 };
+  rows.forEach(r => { r.input.value = ""; });
+  blackIn.value = "";
+  update();
+};
+
+update();
+</script>
+</body>
+</html>
